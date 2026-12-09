@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE EQUATION EXPERT · Photoelectric Effect Virtual Lab</title>
+<meta name="description" content="Interactive virtual laboratory for the photoelectric effect: Physics 12, Chapter 18 Quantum Physics.">
+<!--
+  THE EQUATION EXPERT · Stage 5 · Photoelectric Effect Virtual Lab (v01)
+  Single self-contained file: HTML5 + CSS3 + vanilla JavaScript (no libraries, no network requests).
+  Source template: stage5_simulation/src/virtual_lab.src.html  (the logo is injected by build/build.py)
+-->
+<style>
+:root{
+  --bg:#0B0F14; --panel:#141A21; --panel2:#1B2330; --grid:#1E2630; --line:#2A3441;
+  --purple:#6A1B8A; --glow:#B57EDC; --text:#F2F4F7; --muted:#A9B1BC; --dim:#6B7480;
+  --energy:#FFB23E; --phi:#FF5C7A; --kmax:#3DD6F5; --volt:#4ADE80; --count:#D0D7E2;
+  --r:14px;
+  --font:"Segoe UI","Inter",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --math:"Cambria Math",Cambria,"STIX Two Math","Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 70% -10%,rgba(106,27,138,.22),transparent 60%),var(--bg)}
+button,select,input{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:600}
+.m{font-family:var(--math);font-style:italic}
+sub,sup{font-size:.72em;line-height:0}
+/* ---------- header */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);
+  background:rgba(11,15,20,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.badge{width:54px;height:54px;border-radius:13px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px rgba(181,126,220,.35)}
+.badge img{width:44px;height:44px;object-fit:contain;display:block}
+.eyebrow{font-size:11.5px;letter-spacing:.18em;color:var(--glow);font-weight:600}
+.topbar h1{font-size:22px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.sub{font-size:12.5px;color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.top-actions select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+/* ---------- layout */
+.app{display:grid;gap:14px;padding:14px;max-width:1700px;margin:0 auto;
+  grid-template-columns:300px minmax(0,1fr) 340px;
+  grid-template-areas:"controls stage learn" "graphs graphs graphs" "tabs tabs tabs"}
+.controls{grid-area:controls}.stage{grid-area:stage}.learn{grid-area:learn}.graphs{grid-area:graphs}.tabs{grid-area:tabs}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel>h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--glow);margin-bottom:10px}
+.panel h3{font-size:13.5px;color:var(--text);margin:16px 0 6px;font-weight:600}
+@media (max-width:1499px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage stage" "controls learn" "graphs graphs" "tabs tabs"}}
+@media (max-width:780px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "controls" "learn" "graphs" "tabs";padding:10px;gap:10px}
+  .topbar{flex-wrap:wrap;padding:10px 12px;position:static}.topbar h1{font-size:18px}.badge{width:46px;height:46px}.badge img{width:37px;height:37px}}
+/* ---------- controls */
+.btnrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 8px;cursor:pointer;font-weight:600;font-size:13.5px;
+  transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{border-color:var(--glow)}.btn:active{transform:translateY(1px)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.btn.primary{background:var(--purple);border-color:var(--purple)}
+.btn.primary:hover{background:#7d24a3}
+.btn.on{background:rgba(74,222,128,.14);border-color:var(--volt);color:var(--volt)}
+.btn.wide{width:100%;margin-top:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select.field{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;color:var(--muted);margin-top:6px}
+.kv b{color:var(--text);font-weight:600;text-align:right}
+.src{font-size:11.5px;color:var(--dim);margin-top:4px}
+.src.tb{color:var(--muted)}
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.08em;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-right:4px;color:var(--muted)}
+.tag.tb{border-color:#5E6672}.tag.en{border-color:var(--glow);color:var(--glow)}
+input[type=range]{width:100%;accent-color:var(--glow);margin:6px 0 2px}
+.numrow{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.numrow input{width:92px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--text)}
+.spectrum{position:relative;height:22px;border-radius:6px;margin:10px 0 18px;border:1px solid var(--line)}
+.spectrum .shade{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(11,15,20,.78) 0 6px,rgba(11,15,20,.55) 6px 12px);border-radius:6px 0 0 6px}
+.spectrum .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.spectrum .f0{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--phi)}
+.spectrum .lab{position:absolute;top:24px;font-size:10.5px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.spectrum .lab.f0l{color:var(--phi)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip:hover{border-color:var(--glow)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
+.seg label{text-align:center;padding:6px 4px;font-size:12.5px;cursor:pointer;color:var(--muted)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--panel2);color:var(--text);box-shadow:inset 0 -2px 0 var(--glow)}
+.hint{font-size:11.5px;color:var(--dim);margin-top:5px}
+/* ---------- stage */
+.stage{padding:12px}
+.challenge-banner{display:none;align-items:center;gap:10px;background:rgba(106,27,138,.25);border:1px solid var(--purple);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+.challenge-banner.show{display:flex}
+.challenge-banner b{color:var(--glow)}
+.challenge-banner .x{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.canvasWrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0A0E13;border:1px solid var(--grid)}
+#lab{width:100%;height:100%;display:block}
+.readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
+.ro{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ro .k{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1.25;min-height:14px}
+.ro .v{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .u{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1000px){.readouts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.ro .v{font-size:15.5px}.gcard canvas{height:250px}}
+/* ---------- learning panel */
+.status{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-weight:700;letter-spacing:.04em;font-size:13.5px;margin-bottom:10px}
+.status .dot{width:10px;height:10px;border-radius:50%}
+.status.off{background:rgba(169,177,188,.12);color:var(--muted)}.status.off .dot{background:var(--muted)}
+.status.yes{background:rgba(61,214,245,.12);color:var(--kmax)}.status.yes .dot{background:var(--kmax);box-shadow:0 0 8px var(--kmax)}
+.status.no{background:rgba(255,92,122,.12);color:var(--phi)}.status.no .dot{background:var(--phi)}
+.status.pause{background:rgba(255,178,62,.12);color:var(--energy)}.status.pause .dot{background:var(--energy)}
+table.vals{width:100%;border-collapse:collapse;font-size:13px}
+table.vals td{padding:4.5px 0;border-bottom:1px solid var(--grid);vertical-align:top}
+table.vals td:first-child{color:var(--muted);padding-right:8px}
+table.vals td:last-child{text-align:right;font-weight:600}
+.c-energy{color:var(--energy)}.c-phi{color:var(--phi)}.c-k{color:var(--kmax)}.c-v{color:var(--volt)}.c-g{color:var(--glow)}
+.explain{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--glow);border-radius:10px;padding:10px 12px;font-size:13.5px;min-height:96px}
+.eqcard{margin-top:12px;border:1px solid var(--purple);border-radius:10px;padding:10px 12px;background:rgba(106,27,138,.10)}
+.eqcard .big{font-family:var(--math);font-size:21px;text-align:center;margin:2px 0 6px}
+.eqcard .line{font-family:var(--math);font-size:13.5px;color:var(--count);overflow-wrap:anywhere}
+/* ---------- graphs */
+.graphs-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.gcard h3{margin:0 0 2px;font-size:14px}
+.gcard .gsub{font-size:12px;color:var(--muted);margin-bottom:6px;min-height:18px}
+.gcard canvas{width:100%;height:290px;display:block;cursor:crosshair;touch-action:none}
+.gfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+.gfoot label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.sw.dash{background:repeating-linear-gradient(90deg,var(--kmax) 0 4px,transparent 4px 7px)}
+@media (max-width:900px){.graphs-grid{grid-template-columns:1fr}}
+/* ---------- tabs */
+.tabbar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-4px -4px 14px;padding:0 4px}
+.tabbar button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--muted);font-weight:600}
+.tabbar button[aria-selected=true]{color:var(--text);border-bottom-color:var(--glow)}
+.pane{display:none}.pane.show{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card h4{margin:0;font-size:14.5px}
+.card .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--purple);font-size:12.5px;margin-right:8px}
+.card p{margin:0;font-size:13.5px;color:var(--count)}
+.card .predict{color:var(--glow)}
+.card .result{display:none;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.card .result.show{display:block}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.card.done{border-color:var(--volt)}
+.card .state{font-size:12px;color:var(--muted)}
+.card.done .state{color:var(--volt)}
+.card.active{border-color:var(--glow);box-shadow:0 0 0 1px var(--glow)}
+.fb{display:none;font-size:13px;border-radius:8px;padding:8px 10px}
+.fb.show{display:block}
+.fb.good{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.5)}
+.fb.info{background:rgba(255,178,62,.08);border:1px solid rgba(255,178,62,.45)}
+table.mini{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+table.mini th,table.mini td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
+table.mini th{color:var(--muted);font-weight:600}
+.datawrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:10px}
+table.data{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+table.data th{position:sticky;top:0;background:var(--panel2);color:var(--muted);text-align:left;font-weight:600}
+table.data th,table.data td{padding:6px 10px;border-bottom:1px solid var(--grid)}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13.5px;color:var(--count)}
+.about h4{margin:0 0 6px;color:var(--text)}
+.about ul{margin:0;padding-left:18px}.about li{margin:3px 0}
+@media (max-width:900px){.about{grid-template-columns:1fr}}
+.tests li.ok::marker{content:"✓  ";color:var(--volt)}.tests li.bad::marker{content:"✗  ";color:var(--phi)}
+.tests li{list-style-position:outside}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--panel2);border:1px solid var(--glow);
+  padding:9px 16px;border-radius:10px;font-size:13.5px;transition:all .25s;z-index:50;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 0 22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="badge"><img src="data:image/png;base64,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" alt="THE EQUATION EXPERT logo"></div>
+    <div>
+      <div class="eyebrow">THE EQUATION EXPERT · VIRTUAL LAB</div>
+      <h1>Photoelectric Effect</h1>
+      <div class="sub">Physics 12 · Chapter 18 Quantum Physics · 18.2</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label for="constSel">Constants</label>
+    <select id="constSel" autocomplete="off" title="Physical constants used in every calculation">
+      <option value="textbook">Textbook: h = 6.63 × 10⁻³⁴ J s, e = 1.6 × 10⁻¹⁹ C</option>
+      <option value="codata">CODATA 2018 exact values</option>
+    </select>
+  </div>
+</header>
+
+<main class="app"><form autocomplete="off" onsubmit="return false" style="display:contents">
+  <!-- ================= CONTROLS -->
+  <aside class="panel controls" aria-label="Experiment controls">
+    <h2>Control panel</h2>
+    <div class="btnrow">
+      <button class="btn primary" id="btnStart">▶ Start</button>
+      <button class="btn" id="btnPause">❚❚ Pause</button>
+      <button class="btn" id="btnReset">↺ Reset</button>
+    </div>
+
+    <h3><label for="metalSel">Metal (cathode)</label></h3>
+    <select class="field" id="metalSel"></select>
+    <div class="kv">Work function <span class="m">φ</span><b id="cPhi" class="c-phi"></b></div>
+    <div class="src" id="cPhiSrc"></div>
+
+    <h3><label for="fSlider">Light frequency <span class="m">f</span></label></h3>
+    <input type="range" id="fSlider" min="3" max="16" step="0.01" aria-describedby="fHelp">
+    <div class="numrow"><input type="number" id="fNum" min="3" max="16" step="0.01" aria-label="Frequency in units of 10 to the 14 hertz"> × 10¹⁴ Hz</div>
+    <div class="spectrum" id="spectrum" aria-hidden="true"><div class="shade" id="specShade"></div><div class="f0" id="specF0"></div><div class="mk" id="specMk"></div>
+      <div class="lab" style="left:3%">IR</div><div class="lab f0l" id="specF0l">f₀</div><div class="lab" style="left:97%">UV</div></div>
+    <div class="kv">Wavelength <span class="m">λ</span><b id="cLam"></b></div>
+    <div class="kv">Photon energy <span class="m">hf</span><b id="cHf" class="c-energy"></b></div>
+    <div class="hint" id="fHelp">Quick presets:</div>
+    <div class="chips" id="quick"></div>
+
+    <h3><label for="iSlider">Light intensity</label></h3>
+    <input type="range" id="iSlider" min="0" max="100" step="1">
+    <div class="kv">Intensity<b id="cI"></b></div>
+    <div class="seg" role="radiogroup" aria-label="What the intensity slider holds">
+      <label><input type="radio" name="mode" value="photon" checked> Photon rate</label>
+      <label><input type="radio" name="mode" value="power"> Light power</label>
+    </div>
+    <div class="kv">Photons per second<b id="cFlux"></b></div>
+    <div class="kv" id="cPowRow">Light power<b id="cPow"></b></div>
+    <div class="hint" id="modeHint"></div>
+    <button class="btn wide" id="btnRecord">● Record data point</button>
+  </aside>
+
+  <!-- ================= STAGE -->
+  <section class="panel stage" aria-label="Virtual apparatus">
+    <div class="challenge-banner" id="chBanner" role="status"><span>🎯</span><span id="chBannerText"></span><button class="x" id="chBannerX" aria-label="Stop challenge">✕</button></div>
+    <div class="canvasWrap"><canvas id="lab" role="img" aria-label="Animated photoelectric apparatus: lamp, evacuated tube with cathode and anode, ammeter"></canvas></div>
+    <div class="readouts">
+      <div class="ro"><div class="k">Status</div><div class="v" id="rStatus">—</div><div class="u" id="rStatusU">&nbsp;</div></div>
+      <div class="ro"><div class="k">Photons / s</div><div class="v" id="rFlux">0</div><div class="u">at the cathode</div></div>
+      <div class="ro"><div class="k">Electrons / s</div><div class="v c-k" id="rRate">0</div><div class="u">emitted</div></div>
+      <div class="ro"><div class="k">Photocurrent</div><div class="v c-v" id="rI">0.00 nA</div><div class="u">I = (electrons/s) × e</div></div>
+      <div class="ro"><div class="k">K<sub>max</sub></div><div class="v c-k" id="rK">—</div><div class="u" id="rKJ">&nbsp;</div></div>
+      <div class="ro"><div class="k">Stopping potential</div><div class="v c-v" id="rV0">—</div><div class="u" id="rV">&nbsp;</div></div>
+    </div>
+  </section>
+
+  <!-- ================= LEARNING PANEL -->
+  <aside class="panel learn" aria-label="Learning panel">
+    <h2>Learning panel</h2>
+    <div class="status off" id="lStatus" aria-live="polite"><span class="dot"></span><span id="lStatusT">LIGHT OFF</span></div>
+    <table class="vals"><tbody>
+      <tr><td>Light</td><td id="lLight"></td></tr>
+      <tr><td>Frequency <span class="m">f</span></td><td id="lF"></td></tr>
+      <tr><td>Intensity</td><td id="lI"></td></tr>
+      <tr><td>Metal</td><td id="lMetal"></td></tr>
+      <tr><td>Work function <span class="m">φ</span></td><td id="lPhi" class="c-phi"></td></tr>
+      <tr><td>Threshold frequency <span class="m">f</span>₀</td><td id="lF0"></td></tr>
+      <tr><td>Threshold wavelength <span class="m">λ</span>₀</td><td id="lL0"></td></tr>
+      <tr><td>Photon energy <span class="m">hf</span></td><td id="lHf" class="c-energy"></td></tr>
+      <tr><td>Max. kinetic energy K<sub>max</sub></td><td id="lK" class="c-k"></td></tr>
+      <tr><td>Fastest electron <span class="m">v</span><sub>max</sub></td><td id="lV"></td></tr>
+      <tr><td>Emission</td><td id="lEm"></td></tr>
+    </tbody></table>
+    <div class="explain" id="explain" aria-live="polite"></div>
+    <div class="eqcard">
+      <div class="big"><span class="c-k">K</span><sub class="c-k">max</sub> = <span class="c-energy">hf</span> − <span class="c-phi">φ</span></div>
+      <div class="line" id="eqLine1"></div>
+      <div class="line" id="eqLine2" style="margin-top:4px"></div>
+      <div class="hint">K<sub>max</sub> is the textbook's (K.E.)<sub>max</sub> = ½<span class="m">mv</span>²<sub>max</sub> (Eq. 18.5, 18.7).</div>
+    </div>
+  </aside>
+
+  <!-- ================= GRAPHS -->
+  <section class="panel graphs" aria-label="Live graphs">
+    <h2>Live graphs <span style="text-transform:none;letter-spacing:0;color:var(--dim);font-weight:400">· hover to read values · click a graph to set the frequency or intensity</span></h2>
+    <div class="graphs-grid">
+      <div class="gcard">
+        <h3>Maximum kinetic energy vs frequency</h3>
+        <div class="gsub" id="g1sub"></div>
+        <canvas id="g1" aria-label="Graph of maximum kinetic energy against frequency"></canvas>
+        <div class="gfoot">
+          <span><i class="sw" style="background:var(--kmax)"></i>emission (hf ≥ φ)</span>
+          <span><i class="sw dash"></i>extension: no emission</span>
+          <span>◆ recorded data</span>
+          <label><input type="checkbox" id="g1all"> show all metals</label>
+        </div>
+      </div>
+      <div class="gcard">
+        <h3>Photocurrent vs intensity</h3>
+        <div class="gsub" id="g2sub"></div>
+        <canvas id="g2" aria-label="Graph of photocurrent against light intensity"></canvas>
+        <div class="gfoot">
+          <span><i class="sw" style="background:var(--volt)"></i>current at these fixed settings</span>
+          <span>◆ recorded data (same metal and f)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TABS -->
+  <section class="panel tabs" aria-label="Activities">
+    <div class="tabbar" role="tablist">
+      <button role="tab" aria-selected="true" data-pane="pExp">Guided experiments</button>
+      <button role="tab" aria-selected="false" data-pane="pCh">Student challenges <span id="chScore" style="color:var(--glow)"></span></button>
+      <button role="tab" aria-selected="false" data-pane="pData">Data table <span id="dataCount" style="color:var(--glow)"></span></button>
+      <button role="tab" aria-selected="false" data-pane="pAbout">Model, sources &amp; tests</button>
+    </div>
+    <div class="pane show" id="pExp"><div class="cards" id="expCards"></div></div>
+    <div class="pane" id="pCh"><div class="cards" id="chCards"></div></div>
+    <div class="pane" id="pData">
+      <div class="row" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn" id="btnCsv">⬇ Download CSV</button>
+        <button class="btn" id="btnClear">Clear table</button>
+        <span class="hint" style="align-self:center">Use “● Record data point” in the control panel. Recorded points also appear on the graphs.</span>
+      </div>
+      <div class="datawrap"><table class="data"><thead><tr><th>#</th><th>Metal</th><th>φ (eV)</th><th>f (×10¹⁴ Hz)</th><th>λ (nm)</th><th>Intensity</th><th>hf (eV)</th><th>K<sub>max</sub> (eV)</th><th>V₀ (V)</th><th>Electrons/s</th><th>I (nA)</th></tr></thead><tbody id="dataBody"></tbody></table></div>
+    </div>
+    <div class="pane" id="pAbout">
+      <div class="about">
+        <div>
+          <h4>The model</h4>
+          <ul>
+            <li>Every photon carries <span class="m">E = hf</span> and gives all of it to one electron (one photon → one electron).</li>
+            <li>An electron escapes only if <span class="m">hf ≥ φ</span>. The fastest electrons leave with K<sub>max</sub> = <span class="m">hf − φ</span>. Others lose some energy inside the metal, so in the animation each electron gets a kinetic energy between 0 and K<sub>max</sub>.</li>
+            <li>Threshold: <span class="m">f</span>₀ = <span class="m">φ/h</span>, <span class="m">λ</span>₀ = <span class="m">c/f</span>₀. Stopping potential <span class="m">V</span>₀ = K<sub>max</sub>/<span class="m">e</span>.</li>
+            <li><b>Intensity</b> = number of photons per second reaching the cathode. At 100 % that is 6.25 × 10¹⁰ photons/s. In “Light power” mode the slider sets the power instead (100 % = 24.9 nW, which equals 6.25 × 10¹⁰ photons/s at 6.00 × 10¹⁴ Hz), so photons/s = P/(hf).</li>
+            <li>The cathode is ideal: each photon with hf ≥ φ frees one electron (quantum efficiency 1), and every photoelectron reaches the anode (anode at 0 V, parallel plates, saturation). So the photocurrent is I = (photons/s) × e.</li>
+            <li>The animation is slowed about 10⁹ times, and electron speeds are drawn proportional to √K. Photon colour shows the light's colour; infrared and ultraviolet are drawn in false colour.</li>
+          </ul>
+          <h4 style="margin-top:12px">Work functions</h4>
+          <div id="metalTable"></div>
+        </div>
+        <div>
+          <h4>Sources</h4>
+          <ul>
+            <li><span class="tag tb">TEXTBOOK</span>PECTAA Physics 12 (NCP 2023), Ch. 18, section 18.2, pp. 110–113: equations 18.1–18.7, Example 18.2 (cesium), Numericals 18.4 (sodium) and 18.5 (tungsten).</li>
+            <li><span class="tag en">ENRICHMENT</span>Other work functions: H. B. Michaelson, “The work function of the elements and its periodicity”, J. Appl. Phys. 48, 4729 (1977), polycrystalline values. Real values depend on the surface and can differ by a few tenths of an eV.</li>
+            <li><span class="tag en">ENRICHMENT</span>CODATA 2018 exact constants (selectable at the top): h = 6.62607015 × 10⁻³⁴ J s, e = 1.602176634 × 10⁻¹⁹ C, c = 299 792 458 m/s.</li>
+          </ul>
+          <h4 style="margin-top:12px">Built-in scientific tests</h4>
+          <button class="btn" id="btnTests">Run self-tests</button>
+          <ul class="tests" id="testList" style="margin-top:8px"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</form></main>
+<footer>THE EQUATION EXPERT · Physics 12 · Ch. 18 Quantum Physics · Photoelectric Effect Virtual Lab v01 · works offline</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+/* =====================================================================
+   1. CONSTANTS, MATERIALS, STATE
+   ===================================================================== */
+const SETS = {
+  textbook: { h: 6.63e-34, c: 3.00e8, e: 1.6e-19, me: 9.1e-31, name: "Textbook constants" },
+  codata:   { h: 6.62607015e-34, c: 299792458, e: 1.602176634e-19, me: 9.1093837015e-31, name: "CODATA 2018" }
+};
+let C = SETS.textbook;
+
+const MICH = "Michaelson (1977), polycrystalline";
+const METALS = [
+  { id: "Cs", name: "Cesium",    phi: 1.90, src: "Textbook Example 18.2", tb: true,  col: "#E3CF86" },
+  { id: "Na", name: "Sodium",    phi: 2.28, src: "Textbook Numerical 18.4", tb: true, col: "#C9CED6" },
+  { id: "K",  name: "Potassium", phi: 2.30, src: MICH, col: "#BCC4CF" },
+  { id: "Ca", name: "Calcium",   phi: 2.87, src: MICH, col: "#D6D6C8" },
+  { id: "Mg", name: "Magnesium", phi: 3.66, src: MICH, col: "#C5CAD2" },
+  { id: "Al", name: "Aluminium", phi: 4.28, src: MICH, col: "#D2D7DE" },
+  { id: "Zn", name: "Zinc",      phi: 4.33, src: MICH, col: "#AAB5C2" },
+  { id: "W",  name: "Tungsten",  phi: 4.54, src: "Textbook Numerical 18.5", tb: true, col: "#9AA1AA" },
+  { id: "Cu", name: "Copper",    phi: 4.65, src: MICH, col: "#D88A5C" },
+  { id: "Pt", name: "Platinum",  phi: 5.65, src: MICH, col: "#E4E6EA" }
+].sort((a, b) => a.phi - b.phi);
+const byId = id => METALS.find(m => m.id === id);
+
+const F_MIN = 3, F_MAX = 16;          // slider range, ×10^14 Hz (λ ≈ 1000 nm … 187 nm)
+const FLUX_MAX = 6.25e10;             // photons/s at 100 % (photon-rate mode) → 10.0 nA ideal photocurrent
+const F_REF = 6.0e14;                 // power mode: 100 % power = FLUX_MAX photons/s at this frequency
+const VIS_RATE = 22;                  // photons per second drawn on screen at FLUX_MAX
+const DEF = { metal: "Na", f14: 6.00, I: 50, mode: "photon" };
+const S = { ...DEF, running: false, paused: false };
+
+/* =====================================================================
+   2. PHYSICS (SI internally)
+   ===================================================================== */
+function fluxOf(s) {                   // photons per second reaching the cathode
+  const f = s.f14 * 1e14;
+  return s.mode === "photon" ? FLUX_MAX * s.I / 100 : FLUX_MAX * (s.I / 100) * (F_REF / f);
+}
+function phys(s = S) {
+  const m = byId(s.metal);
+  const f = s.f14 * 1e14;
+  const E = C.h * f;                  // photon energy, J
+  const phiJ = m.phi * C.e;           // work function, J
+  const f0 = phiJ / C.h;              // threshold frequency
+  const surplus = E - phiJ;
+  const emits = surplus >= 0;         // hf ≥ φ
+  const KJ = emits ? surplus : 0;     // K_max (J)
+  const flux = fluxOf(s);
+  const on = !!s.running;
+  const rate = on && emits ? flux : 0;     // electrons per second (one photon → one electron)
+  return {
+    m, f, E, EeV: E / C.e, phiJ, f0, lam: C.c / f, lam0: C.c / f0,
+    emits, KJ, KeV: KJ / C.e, deficitEeV: emits ? 0 : (phiJ - E) / C.e,
+    flux, photonRate: on ? flux : 0, rate, current: rate * C.e,
+    predictedCurrent: emits ? flux * C.e : 0,
+    vmax: Math.sqrt(2 * KJ / C.me), V0: KJ / C.e, power: flux * E, on
+  };
+}
+const kmaxLine = (f14, phi) => C.h * f14 * 1e14 / C.e - phi;   // eV, extended line (negative = no emission)
+
+/* =====================================================================
+   3. FORMATTING
+   ===================================================================== */
+const SUPM = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+const sup = n => String(n).split("").map(ch => SUPM[ch] || ch).join("");
+function sci(x, sig = 3) {
+  if (!isFinite(x)) return "—";
+  if (x === 0) return "0";
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let ms = (x / Math.pow(10, e)).toFixed(sig - 1);
+  if (Math.abs(parseFloat(ms)) >= 10) { e += 1; ms = (x / Math.pow(10, e)).toFixed(sig - 1); }
+  return e === 0 ? ms : `${ms} × 10${sup(e)}`;
+}
+const fix = (x, d = 2) => (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d);
+const eV = (x, d = 2) => `${fix(x, d)} eV`;
+const Hz = f => `${sci(f, 3)} Hz`;
+const nm = l => `${(l * 1e9).toFixed(0)} nm`;
+const nA = I => `${fix(I * 1e9, 2)} nA`;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+function wlRGB(nmv) {                  // wavelength → display colour (IR/UV false colour)
+  if (nmv < 380) return [196, 160, 255];
+  if (nmv > 780) return [150, 36, 36];
+  let r, g, b;
+  if (nmv < 440) { r = -(nmv - 440) / 60; g = 0; b = 1; }
+  else if (nmv < 490) { r = 0; g = (nmv - 440) / 50; b = 1; }
+  else if (nmv < 510) { r = 0; g = 1; b = -(nmv - 510) / 20; }
+  else if (nmv < 580) { r = (nmv - 510) / 70; g = 1; b = 0; }
+  else if (nmv < 645) { r = 1; g = -(nmv - 645) / 65; b = 0; }
+  else { r = 1; g = 0; b = 0; }
+  const fac = nmv < 420 ? 0.45 + 0.55 * (nmv - 380) / 40 : nmv > 700 ? 0.45 + 0.55 * (780 - nmv) / 80 : 1;
+  return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * fac), 0.8)));
+}
+const rgbStr = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function band(nmv) {
+  if (nmv > 780) return "infrared (invisible)";
+  if (nmv < 380) return "ultraviolet (invisible)";
+  if (nmv < 450) return "violet"; if (nmv < 495) return "blue"; if (nmv < 570) return "green";
+  if (nmv < 590) return "yellow"; if (nmv < 620) return "orange"; return "red";
+}
+
+/* =====================================================================
+   4. PARTICLE SIMULATION (independent of drawing, so it can run headless in tests)
+   ===================================================================== */
+const G = {
+  W: 960, H: 540,
+  lamp: { x: 470, y: 64 }, mouth: { x: 446, y: 96 },
+  cath: { x: 250, w: 20, y0: 205, y1: 375 }, face: 272,
+  anode: { x: 858, w: 14, y0: 205, y1: 375 },
+  tube: { x0: 196, y0: 150, x1: 934, y1: 430, r: 100 },
+  wire: [[865, 375], [865, 484], [259, 484], [259, 375]],
+  meter: { x: 562, y: 484, r: 31 },
+  sites: 9
+};
+G.siteY = i => G.cath.y0 + 14 + i * ((G.cath.y1 - G.cath.y0 - 28) / (G.sites - 1));
+const PHOTON_SPEED = 390, V_SCALE = 125, K_VIS_MIN = 0.012;   // px/s ; px/s per √eV ; eV
+const wirePath = (() => { const pts = G.wire; const seg = []; let L = 0;
+  for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; const l = Math.hypot(x2 - x1, y2 - y1); seg.push({ x1, y1, x2, y2, l, s0: L }); L += l; }
+  return { seg, L }; })();
+function wireAt(s) { for (const g of wirePath.seg) if (s <= g.s0 + g.l) { const t = (s - g.s0) / g.l; return [g.x1 + (g.x2 - g.x1) * t, g.y1 + (g.y2 - g.y1) * t]; } const p = G.wire[G.wire.length - 1]; return [p[0], p[1]]; }
+
+class Sim {
+  constructor() { this.reset(); }
+  reset() {
+    this.photons = []; this.electrons = []; this.flashes = []; this.wireDots = []; this.acc = 0; this.t = 0;
+    this.glow = new Array(G.sites).fill(0); this.meter = 0;
+    this.stats = { photons: 0, hits: 0, emitted: 0, absorbed: 0, collected: 0, maxK: 0 };
+  }
+  spawnPhoton(st) {
+    const f = st.f14 * 1e14, lam = C.c / f, EeV = C.h * f / C.e;
+    const ty = G.cath.y0 + 10 + Math.random() * (G.cath.y1 - G.cath.y0 - 20);
+    const sx = G.mouth.x + (Math.random() - 0.5) * 10, sy = G.mouth.y + (Math.random() - 0.5) * 6;
+    const dx = G.face - sx, dy = ty - sy, L = Math.hypot(dx, dy);
+    const lpx = Math.max(6, Math.min(50, lam * 1e9 / 20));
+    this.photons.push({ x: sx, y: sy, ux: dx / L, uy: dy / L, left: L, EeV, lpx, col: rgbStr(wlRGB(lam * 1e9)) });
+    this.stats.photons++;
+  }
+  hit(ph, st) {
+    this.stats.hits++;
+    const phi = byId(st.metal).phi;
+    const site = Math.max(0, Math.min(G.sites - 1, Math.round((ph.y - G.cath.y0 - 14) / ((G.cath.y1 - G.cath.y0 - 28) / (G.sites - 1)))));
+    if (ph.EeV >= phi) {                         // one photon → one electron, if hf ≥ φ
+      const Kmax = ph.EeV - phi;
+      const K = Kmax * Math.random();            // energy lost inside the metal varies: 0 … Kmax
+      this.stats.emitted++; this.stats.maxK = Math.max(this.stats.maxK, K);
+      const v = V_SCALE * Math.sqrt(Math.max(K, K_VIS_MIN));
+      const ty = G.anode.y0 + 8 + Math.random() * (G.anode.y1 - G.anode.y0 - 16);
+      const dx = G.anode.x - G.face, dy = ty - ph.y, L = Math.hypot(dx, dy);
+      this.electrons.push({ x: G.face + 4, y: ph.y, vx: v * dx / L, vy: v * dy / L, K });
+      if (this.electrons.length > 700) this.electrons.shift();
+      this.flashes.push({ x: G.face + 2, y: ph.y, t: 0, kind: "emit" });
+      this.glow[site] = 1;
+    } else {                                    // absorbed: energy becomes heat, no electron leaves
+      this.stats.absorbed++;
+      this.flashes.push({ x: G.face + 1, y: ph.y, t: 0, kind: "abs" });
+      this.glow[site] = Math.max(this.glow[site], 0.55);
+    }
+  }
+  update(dt, st) {
+    this.t += dt;
+    const p = phys(st);
+    if (st.running) {
+      this.acc += VIS_RATE * (p.flux / FLUX_MAX) * dt;
+      while (this.acc >= 1) { this.acc -= 1; this.spawnPhoton(st); }
+    }
+    for (const ph of this.photons) {
+      const d = PHOTON_SPEED * dt; ph.x += ph.ux * d; ph.y += ph.uy * d; ph.left -= d;
+      if (ph.left <= 0) { ph.dead = true; this.hit(ph, st); }
+    }
+    this.photons = this.photons.filter(q => !q.dead);
+    for (const el of this.electrons) {
+      el.x += el.vx * dt; el.y += el.vy * dt;
+      if (el.x >= G.anode.x) { el.dead = true; this.stats.collected++; this.wireDots.push({ s: 0 }); }
+    }
+    this.electrons = this.electrons.filter(q => !q.dead);
+    for (const w of this.wireDots) w.s += 150 * dt;
+    this.wireDots = this.wireDots.filter(w => w.s < wirePath.L);
+    for (const fl of this.flashes) fl.t += dt;
+    this.flashes = this.flashes.filter(fl => fl.t < 0.45);
+    for (let i = 0; i < G.sites; i++) this.glow[i] = Math.max(0, this.glow[i] - dt * 2.2);
+    const target = st.running ? p.current * 1e9 : 0;
+    this.meter += (target - this.meter) * Math.min(1, dt / 0.35);
+  }
+}
+const sim = new Sim();
+
+/* =====================================================================
+   5. DRAWING HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+function prep(cv) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: r.width, h: r.height };
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(ctx, s, x, y, o = {}) {
+  ctx.font = `${o.w || 500} ${o.s || 13}px ${o.f || 'Segoe UI, Inter, system-ui, sans-serif'}`;
+  ctx.fillStyle = o.c || "#A9B1BC"; ctx.textAlign = o.a || "left"; ctx.textBaseline = o.b || "alphabetic"; ctx.fillText(s, x, y);
+}
+
+/* ---------- lab scene */
+const cvLab = $("lab");
+function drawLab() {
+  const { ctx, w } = prep(cvLab);
+  const k = w / G.W; ctx.scale(k, k);
+  const p = phys(), m = p.m, on = S.running;
+  const lc = wlRGB(p.lam * 1e9);
+  // background grid
+  ctx.fillStyle = "#0A0E13"; ctx.fillRect(0, 0, G.W, G.H);
+  ctx.strokeStyle = "rgba(30,38,48,.55)"; ctx.lineWidth = 1;
+  for (let x = 0; x <= G.W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, G.H); ctx.stroke(); }
+  for (let y = 0; y <= G.H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(G.W, y); ctx.stroke(); }
+  // beam (faint cone) — shows that light is present; photons are drawn individually below
+  if (on) {
+    const a = 0.03 + 0.09 * Math.min(1, p.flux / FLUX_MAX);
+    const gr = ctx.createLinearGradient(G.mouth.x, G.mouth.y, G.face, 290);
+    gr.addColorStop(0, rgbStr(lc, a * 1.6)); gr.addColorStop(1, rgbStr(lc, a * 0.5));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(G.mouth.x - 12, G.mouth.y); ctx.lineTo(G.mouth.x + 12, G.mouth.y + 4);
+    ctx.lineTo(G.face, G.cath.y1 - 6); ctx.lineTo(G.face, G.cath.y0 + 6); ctx.closePath(); ctx.fill();
+  }
+  // tube
+  const T = G.tube;
+  rr(ctx, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, T.r);
+  ctx.fillStyle = "rgba(140,170,210,.045)"; ctx.fill();
+  ctx.strokeStyle = "rgba(170,195,230,.38)"; ctx.lineWidth = 2.2; ctx.stroke();
+  rr(ctx, T.x0 + 8, T.y0 + 8, T.x1 - T.x0 - 16, T.y1 - T.y0 - 16, T.r - 8);
+  ctx.strokeStyle = "rgba(170,195,230,.08)"; ctx.lineWidth = 1; ctx.stroke();
+  // quartz window
+  ctx.strokeStyle = "rgba(181,126,220,.85)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(330, T.y0 + 0.5); ctx.lineTo(452, T.y0 + 0.5); ctx.stroke();
+  txt(ctx, "quartz window (lets UV through)", 324, T.y0 - 8, { s: 11.5, a: "right", c: "#B57EDC" });
+  txt(ctx, "evacuated glass tube", T.x1 - 60, T.y0 - 8, { s: 11.5, a: "right", c: "#6B7480" });
+  // circuit wires
+  ctx.strokeStyle = "#5E6672"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath();
+  G.wire.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  for (const wd of sim.wireDots) { const [x, y] = wireAt(wd.s); ctx.fillStyle = "#3DD6F5"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
+  // ammeter
+  const M = G.meter;
+  ctx.fillStyle = "#1B2330"; ctx.strokeStyle = "#D0D7E2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, 7); ctx.fill(); ctx.stroke();
+  const a0 = Math.PI * 1.15, a1 = Math.PI * 1.85, FS = S.mode === "photon" ? 12 : 24;
+  ctx.strokeStyle = "#5E6672"; ctx.lineWidth = 1.5;
+  for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * i / 6; ctx.beginPath(); ctx.moveTo(M.x + Math.cos(a) * (M.r - 5), M.y + Math.sin(a) * (M.r - 5)); ctx.lineTo(M.x + Math.cos(a) * (M.r - 10), M.y + Math.sin(a) * (M.r - 10)); ctx.stroke(); }
+  const na = a0 + (a1 - a0) * Math.min(1, Math.max(0, sim.meter / FS));
+  ctx.strokeStyle = "#4ADE80"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(M.x, M.y + 6); ctx.lineTo(M.x + Math.cos(na) * (M.r - 7), M.y + 6 + Math.sin(na) * (M.r - 9)); ctx.stroke();
+  txt(ctx, "nA", M.x, M.y + 22, { s: 10.5, a: "center", c: "#A9B1BC", w: 600 });
+  txt(ctx, `I = ${fix(sim.meter, 2)} nA`, M.x, M.y + M.r + 20, { s: 14, a: "center", c: "#4ADE80", w: 700 });
+  txt(ctx, `ammeter · full scale ${FS} nA`, M.x, M.y - M.r - 7, { s: 10.5, a: "center", c: "#6B7480" });
+  // cathode (metal) with surface electron sites
+  const Ca = G.cath; const cg = ctx.createLinearGradient(Ca.x, 0, Ca.x + Ca.w, 0);
+  cg.addColorStop(0, "#3a414b"); cg.addColorStop(1, m.col);
+  ctx.fillStyle = cg; rr(ctx, Ca.x, Ca.y0, Ca.w, Ca.y1 - Ca.y0, 3); ctx.fill();
+  for (let i = 0; i < G.sites; i++) {
+    const y = G.siteY(i), gl = sim.glow[i], jit = gl > 0.5 && !p.emits ? Math.sin(sim.t * 60 + i) * 1.2 * gl : 0;
+    ctx.fillStyle = gl > 0 ? (p.emits ? `rgba(61,214,245,${0.35 + 0.65 * gl})` : `rgba(255,178,62,${0.35 + 0.65 * gl})`) : "#7D8794";
+    ctx.beginPath(); ctx.arc(G.face + 1 + jit, y, 3.2, 0, 7); ctx.fill();
+  }
+  txt(ctx, "Cathode C", Ca.x - 4, 452, { s: 13, a: "right", c: "#F2F4F7", w: 600 });
+  txt(ctx, `${m.name} · φ = ${fix(m.phi, 2)} eV`, Ca.x - 4, 469, { s: 12, a: "right", c: "#FF5C7A" });
+  // anode
+  const A = G.anode; ctx.fillStyle = "#E39B3A"; rr(ctx, A.x, A.y0, A.w, A.y1 - A.y0, 3); ctx.fill();
+  txt(ctx, "Anode A", A.x - 10, A.y1 + 20, { s: 13, a: "right", c: "#F2F4F7", w: 600 });
+  txt(ctx, "(0 V, collects every photoelectron)", A.x - 10, A.y1 + 36, { s: 11, a: "right", c: "#6B7480" });
+  // lamp
+  const L = G.lamp; ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(Math.atan2(290 - L.y, G.face - L.x) - Math.PI / 2);
+  ctx.fillStyle = "#2A3441"; ctx.strokeStyle = "#5E6672"; ctx.lineWidth = 1.5; rr(ctx, -16, -30, 32, 40, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-16, 10); ctx.lineTo(-22, 26); ctx.lineTo(22, 26); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = on ? rgbStr(lc, 1) : "#3A4452"; ctx.beginPath(); ctx.ellipse(0, 26, 20, 5, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  if (on) { const rg = ctx.createRadialGradient(G.mouth.x, G.mouth.y, 2, G.mouth.x, G.mouth.y, 46); rg.addColorStop(0, rgbStr(lc, .55)); rg.addColorStop(1, rgbStr(lc, 0)); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(G.mouth.x, G.mouth.y, 46, 0, 7); ctx.fill(); }
+  txt(ctx, "Lamp", L.x + 34, L.y - 18, { s: 13, c: "#F2F4F7", w: 600 });
+  txt(ctx, `${(p.lam * 1e9).toFixed(0)} nm · ${band(p.lam * 1e9)}`, L.x + 34, L.y - 2, { s: 11.5, c: rgbStr(lc, 1) });
+  // photons (wave packets: wavelength on screen ∝ real λ; all travel at the same speed)
+  ctx.lineCap = "round";
+  for (const ph of sim.photons) {
+    const Lp = ph.lpx * 3, nx = -ph.uy, ny = ph.ux; ctx.beginPath();
+    for (let i = 0; i <= 42; i++) { const s = Lp * i / 42, env = Math.sin(Math.PI * i / 42), a = 6 * env * Math.sin(2 * Math.PI * s / ph.lpx);
+      const x = ph.x - ph.ux * s + nx * a, y = ph.y - ph.uy * s + ny * a; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = ph.col; ctx.lineWidth = 2.4; ctx.stroke();
+  }
+  // flashes
+  for (const fl of sim.flashes) {
+    const u = fl.t / 0.45; ctx.strokeStyle = fl.kind === "emit" ? `rgba(61,214,245,${1 - u})` : `rgba(255,178,62,${0.8 * (1 - u)})`;
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fl.x, fl.y, 3 + u * (fl.kind === "emit" ? 14 : 8), 0, 7); ctx.stroke();
+  }
+  // electrons (white dot, cyan trail ∝ speed)
+  for (const el of sim.electrons) {
+    const tx = el.x - el.vx * 0.16, ty = el.y - el.vy * 0.16;
+    const g = ctx.createLinearGradient(tx, ty, el.x, el.y); g.addColorStop(0, "rgba(61,214,245,0)"); g.addColorStop(1, "rgba(61,214,245,.9)");
+    ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(el.x, el.y); ctx.stroke();
+    ctx.fillStyle = "#F2F4F7"; ctx.beginPath(); ctx.arc(el.x, el.y, 4.2, 0, 7); ctx.fill();
+  }
+  // HUD
+  let st, col, bg;
+  if (!on) { st = "LIGHT OFF · press Start"; col = "#A9B1BC"; bg = "rgba(169,177,188,.12)"; }
+  else if (p.emits) { st = "PHOTOELECTRIC EMISSION"; col = "#3DD6F5"; bg = "rgba(61,214,245,.13)"; }
+  else { st = "NO EMISSION · hf < φ"; col = "#FF5C7A"; bg = "rgba(255,92,122,.13)"; }
+  ctx.font = "700 13px Segoe UI, Inter, system-ui, sans-serif"; const tw = ctx.measureText(st).width;
+  rr(ctx, 16, 16, tw + 34, 28, 14); ctx.fillStyle = bg; ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(31, 30, 4.5, 0, 7); ctx.fill();
+  txt(ctx, st, 42, 34.5, { s: 13, c: col, w: 700 });
+  txt(ctx, `hf = ${fix(p.EeV, 2)} eV`, 18, 66, { s: 13, c: "#FFB23E", w: 600 });
+  txt(ctx, `φ = ${fix(m.phi, 2)} eV`, 18, 84, { s: 13, c: "#FF5C7A", w: 600 });
+  txt(ctx, p.emits ? `Kmax = ${fix(p.KeV, 2)} eV` : `short by ${fix(p.deficitEeV, 2)} eV`, 18, 102, { s: 13, c: p.emits ? "#3DD6F5" : "#FF5C7A", w: 600 });
+  if (on && p.flux > 0) {
+    const slow = p.flux / (VIS_RATE * p.flux / FLUX_MAX);
+    txt(ctx, `rates shown ≈ ${sci(slow, 1)} times slower · electron speed ∝ √K`, 16, G.H - 14, { s: 11.5, c: "#6B7480" });
+  } else txt(ctx, "electron speed drawn ∝ √K · photon colour = light colour (IR/UV false colour)", 16, G.H - 14, { s: 11.5, c: "#6B7480" });
+  if (S.paused) { rr(ctx, G.W / 2 - 70, 16, 140, 30, 15); ctx.fillStyle = "rgba(255,178,62,.18)"; ctx.fill(); txt(ctx, "❚❚  PAUSED", G.W / 2, 36, { s: 14, a: "center", c: "#FFB23E", w: 700 }); }
+  // legend
+  txt(ctx, "~", G.W - 196, G.H - 40, { s: 18, c: rgbStr(lc, 1), w: 700 }); txt(ctx, "photon (energy hf)", G.W - 180, G.H - 41, { s: 11.5 });
+  ctx.fillStyle = "#F2F4F7"; ctx.beginPath(); ctx.arc(G.W - 190, G.H - 21, 4, 0, 7); ctx.fill(); txt(ctx, "photoelectron", G.W - 180, G.H - 17, { s: 11.5 });
+}
+
+/* ---------- graphs */
+const cvG1 = $("g1"), cvG2 = $("g2");
+const hov = { g1: null, g2: null };
+const G1R = { x0: 0, x1: 16, y0: -6, y1: 6 }, PAD = { l: 56, r: 34, t: 14, b: 44 };
+function axes(ctx, w, h, R, xt, yt, xl, yl) {
+  const X = v => PAD.l + (v - R.x0) / (R.x1 - R.x0) * (w - PAD.l - PAD.r);
+  const Y = v => h - PAD.b - (v - R.y0) / (R.y1 - R.y0) * (h - PAD.t - PAD.b);
+  ctx.fillStyle = "#141A21"; ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = 1;
+  for (const v of yt) { ctx.strokeStyle = "#1E2630"; ctx.beginPath(); ctx.moveTo(PAD.l, Y(v)); ctx.lineTo(w - PAD.r, Y(v)); ctx.stroke(); txt(ctx, String(v), PAD.l - 7, Y(v) + 4, { s: 11, a: "right" }); }
+  for (const v of xt) { ctx.strokeStyle = "#1E2630"; ctx.beginPath(); ctx.moveTo(X(v), PAD.t); ctx.lineTo(X(v), h - PAD.b); ctx.stroke(); txt(ctx, String(v), X(v), h - PAD.b + 15, { s: 11, a: "center" }); }
+  ctx.strokeStyle = "#5E6672"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(PAD.l, PAD.t); ctx.lineTo(PAD.l, h - PAD.b); ctx.lineTo(w - PAD.r, h - PAD.b); ctx.stroke();
+  txt(ctx, xl, (PAD.l + w - PAD.r) / 2, h - 8, { s: 12, a: "center", c: "#D0D7E2" });
+  ctx.save(); ctx.translate(15, (PAD.t + h - PAD.b) / 2); ctx.rotate(-Math.PI / 2); txt(ctx, yl, 0, 0, { s: 12, a: "center", c: "#D0D7E2" }); ctx.restore();
+  return { X, Y };
+}
+function tip(ctx, w, x, y, lines) {
+  ctx.font = "600 12px Segoe UI, Inter, system-ui, sans-serif";
+  const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 16, th = lines.length * 17 + 8;
+  let bx = x + 12, by = y - th - 10; if (bx + tw > w - 4) bx = x - tw - 12; if (by < 4) by = y + 12;
+  rr(ctx, bx, by, tw, th, 7); ctx.fillStyle = "rgba(11,15,20,.94)"; ctx.fill(); ctx.strokeStyle = "#B57EDC"; ctx.lineWidth = 1; ctx.stroke();
+  lines.forEach((l, i) => txt(ctx, l, bx + 8, by + 18 + i * 17, { s: 12, c: "#F2F4F7", w: 600 }));
+}
+function diamond(ctx, x, y, r, fill, stroke) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); } }
+
+function drawG1() {
+  const { ctx, w, h } = prep(cvG1); const p = phys(), m = p.m, R = G1R;
+  const { X, Y } = axes(ctx, w, h, R, [0, 2, 4, 6, 8, 10, 12, 14, 16], [-6, -4, -2, 0, 2, 4, 6], "Frequency  f  (× 10¹⁴ Hz)", "Kmax  (eV)");
+  ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b); ctx.clip();
+  ctx.strokeStyle = "#5E6672"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(16), Y(0)); ctx.stroke();
+  const lineFor = (phi, col, lw, alpha) => {
+    const f0 = phi * C.e / C.h / 1e14;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(kmaxLine(0, phi))); ctx.lineTo(X(f0), Y(0)); ctx.stroke();
+    ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(X(f0), Y(0)); ctx.lineTo(X(16), Y(kmaxLine(16, phi))); ctx.stroke(); ctx.globalAlpha = 1;
+    return f0;
+  };
+  const showAll = $("g1all").checked;
+  if (showAll) for (const mm of METALS) if (mm.id !== m.id) lineFor(mm.phi, "#8A93A0", 1.3, 0.55);
+  const f0 = lineFor(m.phi, "#3DD6F5", 2.6, 1);
+  // f0 and −φ markers
+  ctx.fillStyle = "#FF5C7A"; ctx.beginPath(); ctx.arc(X(f0), Y(0), 4.5, 0, 7); ctx.fill();
+  txt(ctx, `f₀ = ${(f0).toFixed(2)}`, X(f0) + 6, Y(0) + 15, { s: 11.5, c: "#FF5C7A", w: 600 });
+  ctx.fillStyle = "#FF5C7A"; ctx.beginPath(); ctx.arc(X(0), Y(-m.phi), 4, 0, 7); ctx.fill();
+  txt(ctx, `−φ = −${fix(m.phi, 2)} eV`, X(0) + 8, Y(-m.phi) + 4, { s: 11.5, c: "#FF5C7A", w: 600 });
+  // recorded data
+  for (const d of DATA) diamond(ctx, X(d.f14), Y(d.KeV), 5, d.metal === m.id ? "#3DD6F5" : "#8A93A0", "#0B0F14");
+  // current operating point
+  const fx_ = S.f14, ky = p.emits ? p.KeV : 0;
+  ctx.strokeStyle = "rgba(255,178,62,.45)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(fx_), Y(R.y0)); ctx.lineTo(X(fx_), Y(R.y1)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = p.emits ? "#3DD6F5" : "#FF5C7A"; ctx.fillStyle = p.emits ? "#F2F4F7" : "#141A21";
+  ctx.beginPath(); ctx.arc(X(fx_), Y(ky), 6.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // line labels in the right margin, spread apart so they never overlap
+  const labs = (showAll ? METALS : [m]).map(mm => ({ id: mm.id, sel: mm.id === m.id, y: Y(Math.max(R.y0, Math.min(R.y1, kmaxLine(16, mm.phi)))) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 11) labs[i].y = labs[i - 1].y + 11;
+  for (const lb of labs) txt(ctx, lb.id, w - PAD.r + 4, lb.y + 4, { s: 10.5, c: lb.sel ? "#3DD6F5" : "#8A93A0", w: lb.sel ? 700 : 500 });
+  txt(ctx, `slope = h/e = ${sci(C.h / C.e, 3)} V s`, w - PAD.r - 6, PAD.t + 14, { s: 11.5, a: "right", c: "#A9B1BC" });
+  if (hov.g1) {
+    const hx = Math.min(R.x1, Math.max(R.x0, (hov.g1.x - PAD.l) / (w - PAD.l - PAD.r) * (R.x1 - R.x0) + R.x0));
+    const kk = kmaxLine(hx, m.phi);
+    ctx.strokeStyle = "rgba(181,126,220,.6)"; ctx.beginPath(); ctx.moveTo(X(hx), PAD.t); ctx.lineTo(X(hx), h - PAD.b); ctx.stroke();
+    const lam = C.c / (hx * 1e14) * 1e9;
+    tip(ctx, w, X(hx), Y(Math.max(R.y0, Math.min(R.y1, Math.max(kk, 0)))), [
+      `f = ${hx.toFixed(2)} × 10¹⁴ Hz  (λ = ${hx > 0.05 ? lam.toFixed(0) : "∞"} nm)`,
+      kk >= 0 ? `Kmax = ${fix(kk, 2)} eV  (${m.name})` : `no emission: hf < φ (short by ${fix(-kk, 2)} eV)`,
+      "click to set this frequency"]);
+  }
+  $("g1sub").textContent = `Metal: ${m.name} (φ = ${fix(m.phi, 2)} eV) · f₀ = ${Hz(p.f0)} · current point: f = ${S.f14.toFixed(2)} × 10¹⁴ Hz`;
+}
+
+const g2Max = () => (S.mode === "photon" ? 12 : 24);
+function currentAt(Ipct) { const p = phys({ ...S, I: Ipct, running: true }); return p.emits ? p.flux * C.e * 1e9 : 0; }
+function drawG2() {
+  const { ctx, w, h } = prep(cvG2); const p = phys(), m = p.m;
+  const R = { x0: 0, x1: 100, y0: 0, y1: g2Max() };
+  const yt = S.mode === "photon" ? [0, 2, 4, 6, 8, 10, 12] : [0, 4, 8, 12, 16, 20, 24];
+  const { X, Y } = axes(ctx, w, h, R, [0, 20, 40, 60, 80, 100], yt, S.mode === "photon" ? "Intensity  (% of max photon rate)" : "Intensity  (% of max light power)", "Photocurrent  I  (nA)");
+  ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b + 2); ctx.clip();
+  const col = p.emits ? "#4ADE80" : "#FF5C7A";
+  ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(100), Y(currentAt(100))); ctx.stroke();
+  if (!p.emits) txt(ctx, "below threshold: I = 0 at every intensity", X(50), Y(0) - 10, { s: 12, a: "center", c: "#FF5C7A", w: 600 });
+  for (const d of DATA) if (d.metal === m.id && Math.abs(d.f14 - S.f14) < 0.005 && d.mode === S.mode) diamond(ctx, X(d.I), Y(d.InA), 5, "#4ADE80", "#0B0F14");
+  const iy = currentAt(S.I);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.fillStyle = S.running ? "#F2F4F7" : "#141A21";
+  ctx.beginPath(); ctx.arc(X(S.I), Y(iy), 6.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  if (!S.running) txt(ctx, "light off: hollow point = predicted value", w - PAD.r - 6, PAD.t + 14, { s: 11.5, a: "right", c: "#A9B1BC" });
+  else if (p.emits) txt(ctx, `Kmax = ${fix(p.KeV, 2)} eV at every intensity`, w - PAD.r - 6, PAD.t + 14, { s: 11.5, a: "right", c: "#3DD6F5" });
+  if (hov.g2) {
+    const hx = Math.min(100, Math.max(0, (hov.g2.x - PAD.l) / (w - PAD.l - PAD.r) * 100));
+    const c = currentAt(hx), ph = fluxOf({ ...S, I: hx });
+    ctx.strokeStyle = "rgba(181,126,220,.6)"; ctx.beginPath(); ctx.moveTo(X(hx), PAD.t); ctx.lineTo(X(hx), h - PAD.b); ctx.stroke();
+    tip(ctx, w, X(hx), Y(c), [`intensity ${hx.toFixed(0)} % → ${sci(ph, 3)} photons/s`, `I = ${fix(c, 2)} nA${p.emits ? "" : " (no emission)"}`, "click to set this intensity"]);
+  }
+  $("g2sub").textContent = `Fixed: ${m.name}, f = ${S.f14.toFixed(2)} × 10¹⁴ Hz (${nm(p.lam)}), anode at 0 V, all photoelectrons collected`;
+}
+
+/* =====================================================================
+   6. UI: CONTROLS, LEARNING PANEL, EXPLANATIONS
+   ===================================================================== */
+const ui = {
+  metalSel: $("metalSel"), fSlider: $("fSlider"), fNum: $("fNum"), iSlider: $("iSlider"),
+  btnStart: $("btnStart"), btnPause: $("btnPause"), btnReset: $("btnReset")
+};
+METALS.forEach(mm => { const o = document.createElement("option"); o.value = mm.id; o.textContent = `${mm.name}  (φ = ${mm.phi.toFixed(2)} eV)`; ui.metalSel.appendChild(o); });
+$("metalTable").innerHTML = `<table class="mini"><tr><th>Metal</th><th>φ (eV)</th><th>Source</th></tr>${METALS.map(mm => `<tr><td>${mm.name}</td><td>${mm.phi.toFixed(2)}</td><td>${mm.tb ? '<span class="tag tb">TEXTBOOK</span>' : '<span class="tag en">ENRICHMENT</span>'}${esc(mm.src)}</td></tr>`).join("")}</table>`;
+
+const PRESETS = [["IR", 900], ["Red", 650], ["Yellow", 580], ["Green", 530], ["Blue", 450], ["Violet", 400], ["UV", 300], ["UV", 220]];
+$("quick").innerHTML = PRESETS.map(([n, l]) => `<button class="chip" data-l="${l}"><i style="background:${rgbStr(wlRGB(l))}"></i>${n} ${l} nm</button>`).join("");
+
+function buildSpectrum() {
+  const stops = []; for (let i = 0; i <= 40; i++) { const f14 = F_MIN + (F_MAX - F_MIN) * i / 40; stops.push(`${rgbStr(wlRGB(C.c / (f14 * 1e14) * 1e9))} ${(i * 2.5).toFixed(1)}%`); }
+  $("spectrum").style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+}
+const pct = f14 => (f14 - F_MIN) / (F_MAX - F_MIN) * 100;
+
+// ---- change tracking for the explanations
+let lastChange = { type: "init", t: 0, prev: null };
+function noteChange(type) {
+  const now = performance.now();
+  if (lastChange.type !== type || now - lastChange.t > 2500) lastChange = { type, t: now, prev: phys({ ...S, running: true }) };
+  else lastChange.t = now;
+}
+function setState(patch, src = "user") {
+  if (src === "user") cancelScript();
+  for (const key of ["metal", "f14", "I", "mode"]) if (key in patch && patch[key] !== S[key]) {
+    noteChange({ metal: "metal", f14: "freq", I: "int", mode: "mode" }[key]);
+  }
+  if ("f14" in patch) patch.f14 = Math.min(F_MAX, Math.max(F_MIN, patch.f14));
+  if ("I" in patch) patch.I = Math.min(100, Math.max(0, Math.round(patch.I)));
+  Object.assign(S, patch);
+  refresh();
+}
+
+function explainHTML(p) {
+  const m = p.m, K = eV(p.KeV);
+  if (!S.running) return `<b>Lamp off.</b> Choose a metal, frequency and intensity, then press <b>▶ Start</b>.<br><span class="c-g">Prediction:</span> each photon would carry <span class="c-energy">hf = ${eV(p.EeV)}</span>. ${m.name} needs at least <span class="c-phi">φ = ${eV(m.phi)}</span>, so ${p.emits ? "you should see emission." : "you should see <b>no</b> emission."}`;
+  const pre = S.paused ? "<b>Paused.</b> " : "";
+  if (!p.emits) {
+    let s = `${pre}<b class="c-phi">No emission.</b> Each photon carries <span class="c-energy">hf = ${eV(p.EeV)}</span>, less than <span class="c-phi">φ = ${eV(m.phi)}</span> for ${m.name}. One photon gives its energy to one electron, and energy does not build up, so <b>no electron escapes, however intense the light</b>. Raise f above <b>f₀ = ${Hz(p.f0)}</b> (λ below ${nm(p.lam0)}).`;
+    if (lastChange.type === "int" && lastChange.prev) s += `<br>You changed the intensity: more photons, but each is still too weak.`;
+    return s;
+  }
+  const head = `${pre}<b class="c-k">Emission.</b> Each photon gives <span class="c-energy">hf = ${eV(p.EeV)}</span> to one electron. <span class="c-phi">φ = ${eV(m.phi)}</span> is used to escape; the fastest electrons keep <span class="c-k">K<sub>max</sub> = ${K}</span>.`;
+  const q = lastChange.prev;
+  if (q && performance.now() - lastChange.t < 60000) {
+    if (lastChange.type === "int" && q.emits && q.m.id === m.id && Math.abs(q.f - p.f) < 1) {
+      const r = q.flux > 0 ? p.flux / q.flux : Infinity;
+      return `${head}<br><span class="c-g">You changed the intensity</span> (${sci(q.flux, 3)} → ${sci(p.flux, 3)} photons/s${isFinite(r) ? `, ×${r.toFixed(2)}` : ""}). Electrons per second and the photocurrent change by the same factor. <b>K<sub>max</sub> stays ${K}</b>, because each photon still carries the same energy.`;
+    }
+    if (lastChange.type === "freq" && q.m.id === m.id) {
+      const dK = p.KeV - q.KeV;
+      const rateTxt = S.mode === "photon" ? "Electrons per second are unchanged: the photon rate is the same." : `At constant light power, higher f means fewer photons per second (photons/s = P/hf), so the current ${p.flux < q.flux ? "falls" : "rises"} slightly.`;
+      return `${head}<br><span class="c-g">You changed the frequency:</span> hf ${eV(q.EeV)} → ${eV(p.EeV)}, so K<sub>max</sub> ${q.emits ? eV(q.KeV) : "0 (no emission)"} → ${K}${q.emits ? ` (${dK >= 0 ? "+" : ""}${fix(dK, 2)} eV = hΔf)` : ""}. K<sub>max</sub> rises <b>linearly</b> with f. ${rateTxt}`;
+    }
+    if (lastChange.type === "metal") {
+      return `${head}<br><span class="c-g">You changed the metal</span> to ${m.name}: φ = ${eV(m.phi)}, f₀ = ${Hz(p.f0)}. ${q.m.id !== m.id ? `${q.m.name} had φ = ${eV(q.m.phi)}. ` : ""}A larger φ means a higher threshold and a smaller K<sub>max</sub> at the same f.`;
+    }
+    if (lastChange.type === "mode") return `${head}<br>The intensity slider now holds the <b>${S.mode === "photon" ? "photon rate" : "light power"}</b> constant. ${S.mode === "power" ? "At fixed power, photons/s = P/(hf): fewer, more energetic photons at high f." : ""}`;
+  }
+  return `${head} Electrons per second = photons per second (one photon → one electron), so the photocurrent is I = ${nA(p.current)}.`;
+}
+
+function refresh() {
+  const p = phys(), m = p.m;
+  ui.metalSel.value = S.metal; ui.fSlider.value = S.f14;
+  if (document.activeElement !== ui.fNum) ui.fNum.value = S.f14.toFixed(2);
+  ui.iSlider.value = S.I;
+  document.querySelectorAll('input[name=mode]').forEach(r => { r.checked = r.value === S.mode; });
+  // controls readouts
+  $("cPhi").textContent = `${eV(m.phi)}  (${sci(p.phiJ, 3)} J)`;
+  $("cPhiSrc").innerHTML = `${m.tb ? '<span class="tag tb">TEXTBOOK</span>' : '<span class="tag en">ENRICHMENT</span>'}${esc(m.src)}`;
+  $("cLam").textContent = `${nm(p.lam)} · ${band(p.lam * 1e9)}`;
+  $("cHf").textContent = `${eV(p.EeV)}  (${sci(p.E, 3)} J)`;
+  $("cI").textContent = `${S.I} %`;
+  $("cFlux").textContent = sci(p.flux, 3);
+  $("cPow").textContent = `${fix(p.power * 1e9, 2)} nW`;
+  $("modeHint").textContent = S.mode === "photon"
+    ? "Holding the photon rate fixed: changing f does not change the number of photons per second."
+    : "Holding the light power fixed: photons/s = P/(hf), so higher f gives fewer photons per second.";
+  $("specMk").style.left = pct(S.f14) + "%";
+  const f0p = Math.min(100, Math.max(0, pct(p.f0 / 1e14)));
+  $("specF0").style.left = f0p + "%"; $("specF0").style.display = p.f0 / 1e14 <= F_MAX ? "block" : "none";
+  $("specShade").style.width = f0p + "%"; $("specF0l").style.left = f0p + "%";
+  $("specF0l").textContent = p.f0 / 1e14 <= F_MAX ? `f₀ (${m.id})` : "f₀ > range";
+  ui.btnStart.classList.toggle("on", S.running && !S.paused);
+  ui.btnStart.textContent = S.running && !S.paused ? "● Running" : (S.paused ? "▶ Resume" : "▶ Start");
+  ui.btnPause.disabled = !S.running || S.paused;
+  // readouts
+  const on = S.running;
+  $("rStatus").textContent = !on ? "Light off" : (p.emits ? "Emission" : "No emission");
+  $("rStatus").className = "v " + (!on ? "" : p.emits ? "c-k" : "c-phi");
+  $("rStatusU").textContent = !on ? "press Start" : (S.paused ? "paused" : (p.emits ? "hf ≥ φ" : "hf < φ"));
+  $("rFlux").textContent = sci(p.photonRate, 3);
+  $("rRate").textContent = sci(p.rate, 3);
+  $("rI").textContent = nA(p.current);
+  $("rK").textContent = p.emits ? eV(p.KeV) : "0 (none)";
+  $("rKJ").textContent = p.emits ? `${sci(p.KJ, 3)} J` : "no electrons";
+  $("rV0").textContent = p.emits ? `${fix(p.V0, 2)} V` : "—";
+  $("rV").textContent = p.emits ? "V₀ = Kmax / e" : "no photoelectrons";
+  // learning panel
+  const ls = $("lStatus");
+  ls.className = "status " + (!on ? "off" : S.paused ? "pause" : p.emits ? "yes" : "no");
+  $("lStatusT").textContent = !on ? "LIGHT OFF" : S.paused ? (p.emits ? "PAUSED · EMISSION" : "PAUSED · NO EMISSION") : (p.emits ? "PHOTOELECTRIC EMISSION" : "NO EMISSION (hf < φ)");
+  $("lLight").innerHTML = `<span style="color:${rgbStr(wlRGB(p.lam * 1e9))}">●</span> ${nm(p.lam)}, ${band(p.lam * 1e9)}`;
+  $("lF").textContent = Hz(p.f);
+  $("lI").textContent = S.mode === "photon" ? `${S.I} % · ${sci(p.flux, 3)} photons/s` : `${S.I} % · ${fix(p.power * 1e9, 2)} nW`;
+  $("lMetal").textContent = m.name;
+  $("lPhi").textContent = `${eV(m.phi)} = ${sci(p.phiJ, 3)} J`;
+  $("lF0").textContent = Hz(p.f0);
+  $("lL0").textContent = nm(p.lam0);
+  $("lHf").textContent = `${eV(p.EeV)} = ${sci(p.E, 3)} J`;
+  $("lK").textContent = p.emits ? `${eV(p.KeV)} = ${sci(p.KJ, 3)} J` : "0 (no emission)";
+  $("lV").textContent = p.emits ? `${sci(p.vmax, 3)} m/s` : "—";
+  $("lEm").innerHTML = !on ? (p.emits ? "expected (light off)" : "not expected (light off)") : (p.emits ? `<span class="c-k">YES · ${sci(p.rate, 3)} e⁻/s</span>` : '<span class="c-phi">NO</span>');
+  $("explain").innerHTML = explainHTML(p);
+  const hTxt = C === SETS.textbook ? "6.63 × 10⁻³⁴" : "6.626 × 10⁻³⁴";
+  $("eqLine1").innerHTML = `= (${hTxt})(${sci(p.f, 3)}) − ${sci(p.phiJ, 3)} = ${sci(p.E - p.phiJ, 3)} J → ${p.emits ? `<span class="c-k">K<sub>max</sub> = ${eV(p.KeV)}</span>` : '<span class="c-phi">negative: no emission</span>'}`;
+  $("eqLine2").innerHTML = `f₀ = φ/h = ${sci(p.phiJ, 3)} / ${hTxt} = <b>${Hz(p.f0)}</b>`;
+  drawG1(); drawG2();
+  checkChallenges();
+}
+
+/* ---- control events */
+ui.btnStart.addEventListener("click", () => { cancelScript(); if (!S.running) { S.running = true; S.paused = false; noteChange("start"); } else if (S.paused) S.paused = false; refresh(); });
+ui.btnPause.addEventListener("click", () => { cancelScript(); if (S.running) S.paused = true; refresh(); });
+ui.btnReset.addEventListener("click", () => { cancelScript(); Object.assign(S, DEF, { running: false, paused: false }); sim.reset(); lastChange = { type: "init", t: 0, prev: null }; refresh(); toast("Reset: default settings, light off."); });
+ui.metalSel.addEventListener("change", () => setState({ metal: ui.metalSel.value }));
+ui.fSlider.addEventListener("input", () => setState({ f14: parseFloat(ui.fSlider.value) }));
+ui.fNum.addEventListener("change", () => { const v = parseFloat(ui.fNum.value); if (isFinite(v)) setState({ f14: v }); else refresh(); });
+ui.iSlider.addEventListener("input", () => setState({ I: parseInt(ui.iSlider.value, 10) }));
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener("change", () => setState({ mode: r.value })));
+$("quick").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) setState({ f14: C.c / (parseFloat(b.dataset.l) * 1e-9) / 1e14 }); });
+$("constSel").addEventListener("change", e => { C = SETS[e.target.value]; buildSpectrum(); refresh(); toast(`Using ${C.name}.`); });
+$("g1all").addEventListener("change", refresh);
+$("chBannerX").addEventListener("click", () => { activeCh = null; renderChallenges(); });
+
+function bindGraph(cv, key, onClick) {
+  cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); hov[key] = { x: e.clientX - r.left, y: e.clientY - r.top }; key === "g1" ? drawG1() : drawG2(); });
+  cv.addEventListener("pointerleave", () => { hov[key] = null; key === "g1" ? drawG1() : drawG2(); });
+  cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(); const fr = (e.clientX - r.left - PAD.l) / (r.width - PAD.l - PAD.r); onClick(Math.min(1, Math.max(0, fr))); });
+}
+bindGraph(cvG1, "g1", fr => setState({ f14: Math.max(F_MIN, G1R.x0 + fr * (G1R.x1 - G1R.x0)) }));
+bindGraph(cvG2, "g2", fr => setState({ I: fr * 100 }));
+
+/* ---- tabs */
+document.querySelectorAll(".tabbar button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabbar button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+  document.querySelectorAll(".pane").forEach(pn => pn.classList.toggle("show", pn.id === b.dataset.pane));
+}));
+
+/* ---- toast */
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+/* =====================================================================
+   7. DATA TABLE
+   ===================================================================== */
+const DATA = [];
+$("btnRecord").addEventListener("click", () => {
+  if (!S.running) { toast("Start the experiment first, then record."); return; }
+  const p = phys();
+  DATA.push({ n: DATA.length + 1, metal: S.metal, name: p.m.name, phi: p.m.phi, f14: S.f14, lam: p.lam * 1e9, I: S.I, mode: S.mode, EeV: p.EeV, KeV: p.KeV, V0: p.V0, rate: p.rate, InA: p.current * 1e9 });
+  renderData(); refresh(); toast(`Recorded data point #${DATA.length}.`);
+});
+$("btnClear").addEventListener("click", () => { DATA.length = 0; renderData(); refresh(); });
+$("btnCsv").addEventListener("click", () => {
+  if (!DATA.length) { toast("No data recorded yet."); return; }
+  const head = "n,metal,phi_eV,f_Hz,lambda_nm,intensity_pct,intensity_mode,hf_eV,Kmax_eV,V0_V,electrons_per_s,current_nA";
+  const rows = DATA.map(d => [d.n, d.name, d.phi, (d.f14 * 1e14).toExponential(4), d.lam.toFixed(1), d.I, d.mode, d.EeV.toFixed(4), d.KeV.toFixed(4), d.V0.toFixed(4), d.rate.toExponential(4), d.InA.toFixed(4)].join(","));
+  const blob = new Blob([head + "\n" + rows.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "photoelectric_lab_data.csv"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+function renderData() {
+  $("dataBody").innerHTML = DATA.map(d => `<tr><td>${d.n}</td><td>${d.name}</td><td>${d.phi.toFixed(2)}</td><td>${d.f14.toFixed(2)}</td><td>${d.lam.toFixed(0)}</td><td>${d.I} % ${d.mode === "photon" ? "(rate)" : "(power)"}</td><td>${d.EeV.toFixed(2)}</td><td>${fix(d.KeV, 2)}</td><td>${fix(d.V0, 2)}</td><td>${sci(d.rate, 3)}</td><td>${fix(d.InA, 2)}</td></tr>`).join("")
+    || `<tr><td colspan="11" style="color:var(--dim)">No data yet.</td></tr>`;
+  $("dataCount").textContent = DATA.length ? `(${DATA.length})` : "";
+}
+
+/* =====================================================================
+   8. GUIDED EXPERIMENTS (scripted demonstrations)
+   ===================================================================== */
+let script = null;
+function cancelScript(msg = true) { if (script && !script.cancel) { script.cancel = true; if (msg) toast("Demo stopped: you took control."); } }
+const wait = (ms, tok) => new Promise((res, rej) => setTimeout(() => tok.cancel ? rej("x") : res(), ms));
+function tween(key, to, ms, tok) {
+  return new Promise((res, rej) => {
+    const from = S[key], t0 = performance.now();
+    const step = now => { if (tok.cancel) return rej("x"); const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      setState({ [key]: from + (to - from) * e }, "script"); u < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
+}
+const f14Of = lamNm => C.c / (lamNm * 1e-9) / 1e14;
+const snap = () => phys();
+function rowsTable(head, rows) { return `<table class="mini"><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`; }
+
+const EXPS = [
+  { t: "Frequency below threshold", aim: "Shine bright red light (650 nm) on sodium.", predict: "Predict: will electrons be emitted at full intensity?",
+    run: async tok => {
+      sim.reset(); setState({ metal: "Na", f14: f14Of(650), I: 100, mode: "photon" }, "script"); S.running = true; S.paused = false; refresh();
+      await wait(5000, tok); const p = snap();
+      return `<b class="c-phi">No photoelectric emission.</b> Photocurrent = ${nA(p.current)}. Each red photon carries hf = ${eV(p.EeV)}, less than φ = ${eV(p.m.phi)}. f = ${Hz(p.f)} is below f₀ = ${Hz(p.f0)}. Full intensity only sends <i>more</i> red photons, never a bigger one.`; } },
+  { t: "Frequency above threshold", aim: "Switch to blue light (450 nm) on sodium.", predict: "Predict: what changes when f rises above f₀?",
+    run: async tok => {
+      sim.reset(); setState({ metal: "Na", f14: f14Of(450), I: 50, mode: "photon" }, "script"); S.running = true; S.paused = false; refresh();
+      await wait(4500, tok); const p = snap();
+      return `<b class="c-k">Photoelectrons are emitted at once.</b> hf = ${eV(p.EeV)} ≥ φ = ${eV(p.m.phi)}. K<sub>max</sub> = hf − φ = ${eV(p.KeV)}, v<sub>max</sub> = ${sci(p.vmax, 2)} m/s, ${sci(p.rate, 3)} electrons/s, I = ${nA(p.current)}.`; } },
+  { t: "More intensity, same frequency", aim: "Blue light on sodium; raise the intensity from 25 % to 100 %.", predict: "Predict: what happens to the emission rate and to K<sub>max</sub>?",
+    run: async tok => {
+      sim.reset(); setState({ metal: "Na", f14: f14Of(450), I: 25, mode: "photon" }, "script"); S.running = true; S.paused = false; refresh();
+      await wait(3500, tok); const a = snap(); await tween("I", 100, 2500, tok); await wait(3000, tok); const b = snap();
+      return rowsTable(["", "25 %", "100 %"], [["electrons/s", sci(a.rate, 3), sci(b.rate, 3)], ["photocurrent", nA(a.current), nA(b.current)], ["K<sub>max</sub>", eV(a.KeV), eV(b.KeV)]]) +
+        `<p style="margin-top:6px"><b>The emission rate rises ×${(b.rate / a.rate).toFixed(1)}, but K<sub>max</sub> is unchanged.</b> More photons per second free more electrons per second; each photon still has the same energy.</p>`; } },
+  { t: "More frequency, same intensity", aim: "Sodium, fixed photon rate (60 %); raise f from 500 nm to 350 nm light.", predict: "Predict: does K<sub>max</sub> change? Does the number of electrons per second change?",
+    run: async tok => {
+      sim.reset(); setState({ metal: "Na", f14: f14Of(500), I: 60, mode: "photon" }, "script"); S.running = true; S.paused = false; refresh();
+      await wait(3500, tok); const a = snap(); await tween("f14", f14Of(350), 3000, tok); await wait(3000, tok); const b = snap();
+      return rowsTable(["", "500 nm", "350 nm"], [["f", Hz(a.f), Hz(b.f)], ["hf", eV(a.EeV), eV(b.EeV)], ["K<sub>max</sub>", eV(a.KeV), eV(b.KeV)], ["electrons/s", sci(a.rate, 3), sci(b.rate, 3)]]) +
+        `<p style="margin-top:6px"><b>K<sub>max</sub> increases by hΔf = ${eV(b.KeV - a.KeV)}</b>, rising linearly with f. At the same photon rate the number of electrons per second does not change. (In “Light power” mode the rate would fall slightly: fewer, more energetic photons.)</p>`; } },
+  { t: "Change the metal", aim: "Keep blue-green light (500 nm, 2.49 eV) and try six metals.", predict: "Predict: which metals will emit at this frequency?",
+    run: async tok => {
+      sim.reset(); setState({ metal: "Cs", f14: f14Of(500), I: 60, mode: "photon" }, "script"); S.running = true; S.paused = false; refresh();
+      const out = [];
+      for (const id of ["Cs", "Na", "K", "Ca", "Zn", "W"]) { setState({ metal: id }, "script"); await wait(2400, tok); const p = snap(); out.push([p.m.name, fix(p.m.phi, 2), sci(p.f0, 3), p.emits ? '<span class="c-k">yes</span>' : '<span class="c-phi">no</span>', p.emits ? fix(p.KeV, 2) : "—"]); }
+      return rowsTable(["Metal", "φ (eV)", "f₀ (Hz)", "Emits?", "K<sub>max</sub> (eV)"], out) +
+        `<p style="margin-top:6px"><b>Each metal has its own work function, so each has its own threshold f₀ = φ/h.</b> The same light frees electrons from Cs, Na and K, but not from Ca, Zn or W.</p>`; } }
+];
+function renderExps() {
+  $("expCards").innerHTML = EXPS.map((x, i) => `<div class="card" id="exp${i}"><h4><span class="num">${i + 1}</span>${x.t}</h4><p>${x.aim}</p><p class="predict">${x.predict}</p>
+    <div class="row"><button class="btn primary" data-run="${i}">▶ Run demo</button></div><div class="result" id="expR${i}"></div></div>`).join("");
+}
+$("expCards").addEventListener("click", async e => {
+  const b = e.target.closest("[data-run]"); if (!b) return;
+  const i = +b.dataset.run; cancelScript(false); const tok = script = { cancel: false };
+  const r = $("expR" + i); r.classList.add("show"); r.innerHTML = '<span style="color:var(--muted)">Running… watch the apparatus and the learning panel. (Touching any control stops the demo.)</span>';
+  document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  try { r.innerHTML = `<b>Result.</b> ` + await EXPS[i].run(tok); }
+  catch (err) { if (err === "x") r.innerHTML = '<span style="color:var(--muted)">Demo stopped. Run it again any time.</span>'; else { r.textContent = "Error: " + err; console.error(err); } }
+  if (script === tok) script = null;
+});
+
+/* =====================================================================
+   9. STUDENT CHALLENGES (auto-checked)
+   ===================================================================== */
+let activeCh = null; const chx = {};
+const CH = [
+  { t: "Find the threshold", q: "Using <b>sodium</b>, find the <b>lowest</b> frequency that still produces photoelectrons (within 0.10 × 10¹⁴ Hz of the threshold).",
+    hint: "Start with emission, then lower f slowly with the number box until emission stops. The edge is f₀.",
+    check: p => S.metal === "Na" && p.emits && (p.f - p.f0) <= 0.10e14,
+    good: p => `Threshold found: f₀ = ${Hz(p.f0)} (λ₀ = ${nm(p.lam0)}). Here hf ≈ φ, so K<sub>max</sub> ≈ ${eV(p.KeV)}: the electrons barely escape (watch how slowly they move).` },
+  { t: "Brighter, not faster", q: "Can you <b>increase the intensity</b> without increasing K<sub>max</sub>? Get emission first, then raise the intensity by at least 25 percentage points, keeping metal and frequency fixed.",
+    hint: "Choose any metal and frequency that gives emission. Note K<sub>max</sub>, then move only the intensity slider.",
+    start: () => { chx.base = null; },
+    check: p => {
+      if (!p.emits) return false;
+      const b = chx.base;
+      if (!b || b.metal !== S.metal || Math.abs(b.f14 - S.f14) > 1e-9) { chx.base = { metal: S.metal, f14: S.f14, I: S.I, K: p.KeV, rate: p.rate }; return false; }
+      if (S.I < b.I) chx.base.I = S.I, chx.base.rate = p.rate;
+      return S.I >= chx.base.I + 25;
+    },
+    good: p => `Yes. Intensity ${chx.base.I} % → ${S.I} %: electrons per second ${sci(chx.base.rate, 3)} → ${sci(p.rate, 3)}, but <b>K<sub>max</sub> stayed ${eV(p.KeV)}</b>. Intensity sets <i>how many</i> electrons; frequency sets <i>how fast</i>.` },
+  { t: "Hit the target", q: "Make the fastest photoelectrons from <b>zinc</b> have K<sub>max</sub> = <b>1.00 eV</b> (±0.03 eV).",
+    hint: "Use K<sub>max</sub> = hf − φ, so f = (φ + 1.00 eV)/h. Convert eV to J by multiplying by e.",
+    check: p => S.metal === "Zn" && p.emits && Math.abs(p.KeV - 1) <= 0.03,
+    good: p => `On target: f = ${Hz(p.f)} gives K<sub>max</sub> = ${eV(p.KeV)}. Exact answer: f = (${fix(p.m.phi, 2)} + 1.00) eV / h = ${Hz((p.m.phi + 1) * C.e / C.h)} (λ ≈ ${nm(C.c * C.h / ((p.m.phi + 1) * C.e))}, ultraviolet).` },
+  { t: "Bright but useless", q: "Shine <b>visible</b> light (400–700 nm) at <b>90 % intensity or more</b> on <b>tungsten</b>. What happens, and why?",
+    hint: "Choose Tungsten, pick any visible colour, and push the intensity up.",
+    check: p => S.metal === "W" && p.lam * 1e9 >= 400 && p.lam * 1e9 <= 700 && S.I >= 90,
+    good: p => `No emission, however bright. The most energetic visible photon (400 nm) has only ${eV(C.h * C.c / 400e-9 / C.e)}, but tungsten needs φ = 4.54 eV: λ must be below λ₀ = ${nm(C.c * C.h / (4.54 * C.e))} (UV). Now try 250 nm at only 10 %: dim UV works.` },
+  { t: "One colour, two outcomes", q: "Keep <b>one fixed frequency</b> and find one metal that <b>emits</b> and one that <b>does not</b>.",
+    hint: "Pick a visible colour such as 500 nm, then switch between metals with the selector.",
+    start: () => { chx.seen = {}; chx.m0 = S.metal; chx.moved = false; },
+    check: p => {
+      const key = S.f14.toFixed(2); chx.seen = chx.seen || {}; const s = chx.seen[key] = chx.seen[key] || { y: new Set(), n: new Set() };
+      (p.emits ? s.y : s.n).add(p.m.name); if (S.metal !== chx.m0) chx.moved = true; return chx.moved && s.y.size > 0 && s.n.size > 0;
+    },
+    good: p => { const s = chx.seen[S.f14.toFixed(2)]; return `At f = ${Hz(p.f)} (hf = ${eV(p.EeV)}): <span class="c-k">emits: ${[...s.y].join(", ")}</span> · <span class="c-phi">no emission: ${[...s.n].join(", ")}</span>. A metal emits only if its φ ≤ hf: each metal has its own threshold f₀ = φ/h.`; } }
+];
+const chDone = new Array(CH.length).fill(false);
+function renderChallenges() {
+  $("chCards").innerHTML = CH.map((c, i) => `<div class="card ${chDone[i] ? "done" : ""} ${activeCh === i ? "active" : ""}" id="ch${i}">
+    <h4><span class="num">${i + 1}</span>${c.t}</h4><p>${c.q}</p>
+    <div class="state">${chDone[i] ? "✓ completed" : activeCh === i ? "● active: use the controls (the lamp must be on)" : "not started"}</div>
+    <div class="row"><button class="btn ${activeCh === i ? "" : "primary"}" data-ch="${i}">${activeCh === i ? "Restart" : chDone[i] ? "Try again" : "Start challenge"}</button><button class="btn" data-hint="${i}">Hint</button></div>
+    <div class="fb info" id="chH${i}">${c.hint}</div><div class="fb good ${chDone[i] ? "show" : ""}" id="chF${i}">${chFeedback[i] || ""}</div></div>`).join("");
+  $("chScore").textContent = `(${chDone.filter(Boolean).length}/${CH.length})`;
+  const bn = $("chBanner");
+  if (activeCh !== null) { bn.classList.add("show"); $("chBannerText").innerHTML = `<b>Challenge ${activeCh + 1}: ${CH[activeCh].t}.</b> ${CH[activeCh].q}`; } else bn.classList.remove("show");
+}
+const chFeedback = [];
+$("chCards").addEventListener("click", e => {
+  const b = e.target.closest("[data-ch]"), h = e.target.closest("[data-hint]");
+  if (b) { const i = +b.dataset.ch; activeCh = i; chDone[i] = false; chFeedback[i] = ""; if (CH[i].start) CH[i].start(); renderChallenges(); toast(`Challenge ${i + 1} started.`); checkChallenges(); }
+  if (h) $("chH" + h.dataset.hint).classList.toggle("show");
+});
+function checkChallenges() {
+  if (activeCh === null || !S.running) return;
+  const i = activeCh, p = phys();
+  if (CH[i].check(p)) {
+    chDone[i] = true; chFeedback[i] = `<b>✓ Challenge complete.</b> ${CH[i].good(p)}`; activeCh = null; renderChallenges();
+    toast(`✓ Challenge ${i + 1} complete!`);
+    const card = $("ch" + i); if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+/* =====================================================================
+   10. SELF-TESTS (scientific accuracy + behaviour)
+   ===================================================================== */
+function runSelfTests() {
+  const keepC = C, out = [];
+  const T = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+  const near = (a, b, rel) => Math.abs(a - b) <= Math.abs(b) * rel;
+  const st = o => ({ ...DEF, running: true, paused: false, ...o });
+  C = SETS.textbook;
+  let p = phys(st({ metal: "Na" }));
+  T("Sodium: f₀ = φ/h = 5.50 × 10¹⁴ Hz (textbook Numerical 18.4)", near(p.f0, 5.50e14, 0.003), Hz(p.f0));
+  T("Sodium: λ₀ = c/f₀ ≈ 545 nm", Math.abs(p.lam0 * 1e9 - 545) < 1.5, nm(p.lam0));
+  p = phys(st({ metal: "W" }));
+  T("Tungsten: f₀ ≈ 1.10 × 10¹⁵ Hz, λ₀ ≈ 274 nm (textbook gives 273 nm, rounding)", near(p.f0, 1.0956e15, 0.002) && Math.abs(p.lam0 * 1e9 - 274) < 1, `${Hz(p.f0)}, ${nm(p.lam0)}`);
+  p = phys(st({ metal: "Cs", f14: f14Of(577) }));
+  T("Example 18.2: cesium, 577 nm → hf = 3.45 × 10⁻¹⁹ J, Kmax ≈ 0.25 eV (V₀ = 0.25 V)", near(p.E, 3.45e-19, 0.003) && Math.abs(p.KeV - 0.25) < 0.01 && Math.abs(p.V0 - 0.25) < 0.01, `hf = ${sci(p.E, 3)} J, Kmax = ${fix(p.KeV, 3)} eV, V₀ = ${fix(p.V0, 3)} V`);
+  p = phys(st({ metal: "Na", f14: f14Of(450) }));
+  T("Blue 450 nm on sodium: hf = 2.76 eV, Kmax = 0.48 eV, vmax ≈ 4.1 × 10⁵ m/s", Math.abs(p.EeV - 2.76) < 0.005 && Math.abs(p.KeV - 0.48) < 0.005 && near(p.vmax, 4.1e5, 0.02), `${eV(p.EeV)}, ${eV(p.KeV, 3)}, ${sci(p.vmax, 3)} m/s`);
+  p = phys(st({ metal: "Na", f14: f14Of(650), I: 100 }));
+  T("Experiment 1: red 650 nm on sodium at 100 %: no emission, I = 0", !p.emits && p.rate === 0 && p.current === 0, `hf = ${eV(p.EeV)} < φ`);
+  p = phys(st({ metal: "Na", f14: 5.60 }));
+  T("Experiment 2: just above threshold (5.60 × 10¹⁴ Hz) sodium emits", p.emits && p.rate > 0, `Kmax = ${eV(p.KeV, 3)}`);
+  const a = phys(st({ metal: "Na", f14: 6.67, I: 25 })), b = phys(st({ metal: "Na", f14: 6.67, I: 100 }));
+  T("Experiment 3: intensity ×4 → electrons/s and current ×4; Kmax unchanged", near(b.current / a.current, 4, 1e-9) && a.KJ === b.KJ, `${nA(a.current)} → ${nA(b.current)}; Kmax ${eV(a.KeV)} both`);
+  const c1 = phys(st({ metal: "Na", f14: 6, I: 60 })), c2 = phys(st({ metal: "Na", f14: 8, I: 60 }));
+  T("Experiment 4: f 6 → 8 × 10¹⁴ Hz at fixed photon rate → ΔKmax = hΔf, electrons/s unchanged", near(c2.KJ - c1.KJ, C.h * 2e14, 1e-9) && c1.rate === c2.rate, `ΔKmax = ${eV(c2.KeV - c1.KeV, 3)} (hΔf = ${eV(C.h * 2e14 / C.e, 3)})`);
+  const d1 = phys(st({ metal: "Na", f14: 6, I: 60, mode: "power" })), d2 = phys(st({ metal: "Na", f14: 8, I: 60, mode: "power" }));
+  T("Power mode: same power, higher f → photons/s × f₁/f₂ (= 0.75)", near(d2.flux / d1.flux, 0.75, 1e-9) && near(d1.power, d2.power, 1e-9), `${sci(d1.flux, 3)} → ${sci(d2.flux, 3)} photons/s`);
+  const f0s = METALS.map(mm => phys(st({ metal: mm.id })).f0);
+  T("Experiment 5: every metal has its own f₀ = φ/h, increasing with φ", f0s.every((v, i) => i === 0 || v > f0s[i - 1]), METALS.map((mm, i) => `${mm.id} ${(f0s[i] / 1e14).toFixed(2)}`).join(" · "));
+  T("Kmax–f graph slope = h/e (textbook: 4.14 × 10⁻¹⁵ V s)", near((kmaxLine(10, 2) - kmaxLine(6, 2)) / 4e14, C.h / C.e, 1e-9), `${sci(C.h / C.e, 3)} V s`);
+  T("Photocurrent at 100 % (photon-rate mode) = 6.25 × 10¹⁰ × e = 10.0 nA", Math.abs(phys(st({ metal: "Cs", f14: 8, I: 100 })).current * 1e9 - 10.0) < 1e-6, nA(phys(st({ metal: "Cs", f14: 8, I: 100 })).current));
+  T("Edge case: hf exactly = φ counts as emission with Kmax = 0", (() => { const q = phys(st({ metal: "Na", f14: 2.28 * C.e / C.h / 1e14 })); return q.emits && q.KeV < 1e-9; })(), "hf ≥ φ rule");
+  C = SETS.codata;
+  p = phys(st({ metal: "Na" }));
+  T("CODATA constants: sodium f₀ = 5.513 × 10¹⁴ Hz", near(p.f0, 5.5130e14, 5e-4), Hz(p.f0));
+  C = SETS.textbook;
+  // headless particle simulation
+  const runSim = (o, secs) => { const s2 = new Sim(), stt = st(o); for (let t = 0; t < secs; t += 1 / 30) s2.update(1 / 30, stt); return s2.stats; };
+  let s = runSim({ metal: "Na", f14: f14Of(650), I: 100 }, 60);
+  T("Animation, 60 s of red light on sodium at 100 %: photons arrive, zero electrons emitted", s.hits > 500 && s.emitted === 0, `${s.hits} photons absorbed, ${s.emitted} electrons`);
+  const kmx = phys(st({ metal: "Na", f14: f14Of(400) })).KeV;
+  s = runSim({ metal: "Na", f14: f14Of(400), I: 50 }, 60);
+  T("Animation, violet on sodium: every photon frees one electron; no electron exceeds Kmax", s.hits > 100 && s.emitted === s.hits && s.maxK <= kmx + 1e-12, `${s.emitted}/${s.hits} photons → electrons, max K = ${fix(s.maxK, 3)} ≤ ${fix(kmx, 3)} eV`);
+  const s25 = runSim({ metal: "Na", f14: 7, I: 25 }, 200), s50 = runSim({ metal: "Na", f14: 7, I: 50 }, 200);
+  T("Animation: doubling intensity doubles the electron count (±12 %)", Math.abs(s50.emitted / s25.emitted - 2) < 0.24, `${s25.emitted} → ${s50.emitted} (×${(s50.emitted / s25.emitted).toFixed(2)})`);
+  C = keepC;
+  return out;
+}
+$("btnTests").addEventListener("click", () => {
+  const res = runSelfTests(); const n = res.filter(r => r.ok).length;
+  $("testList").innerHTML = res.map(r => `<li class="${r.ok ? "ok" : "bad"}">${esc(r.name)}<br><span style="color:var(--dim);font-size:12px">${esc(r.detail || "")}</span></li>`).join("") +
+    `<li class="${n === res.length ? "ok" : "bad"}"><b>${n}/${res.length} tests passed</b></li>`;
+});
+
+/* =====================================================================
+   11. MAIN LOOP
+   ===================================================================== */
+let last = performance.now();
+function frame(now) {
+  // real-time catch-up on slow machines: up to 0.25 s per frame, in sub-steps of ≤ 1/30 s
+  let dt = Math.min(0.25, Math.max(0, (now - last) / 1000)); last = now;
+  if (!S.paused) while (dt > 1e-6) { const h = Math.min(dt, 1 / 30); sim.update(h, S); dt -= h; }
+  drawLab();
+  requestAnimationFrame(frame);
+}
+const ro = new ResizeObserver(() => { drawG1(); drawG2(); });
+[cvG1, cvG2].forEach(cv => ro.observe(cv));
+buildSpectrum(); renderExps(); renderChallenges(); renderData(); refresh();
+requestAnimationFrame(frame);
+
+window.TEELab = { S, phys, setState, runSelfTests, sim, METALS, get constants() { return C; } };   // for testing from the console
+if (/[?&]selftest\b/.test(location.search)) { document.querySelector('[data-pane=pAbout]').click(); $("btnTests").click(); }
+})();
+</script>
+</body>
+</html>
